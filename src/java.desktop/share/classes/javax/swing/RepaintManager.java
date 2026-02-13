@@ -211,6 +211,14 @@ public class RepaintManager
             public void removeRepaintListener(RepaintManager rm, RepaintListener l) {
                 rm.removeRepaintListener(l);
             }
+            @Override
+            public void installExternalPaintManager(RepaintManager rm, Object paintProvider) {
+                if (paintProvider == null) {
+                    rm.setPaintManager(null);
+                } else {
+                    rm.setPaintManager(new BridgePaintManager(paintProvider));
+                }
+            }
         });
 
         @SuppressWarnings("removal")
@@ -1830,6 +1838,51 @@ public class RepaintManager
                 return ((Graphics2D) g).getTransform();
             }
             return null;
+        }
+    }
+
+    /**
+     * BridgePaintManager delegates painting operations to an external paint provider.
+     * This enables external rendering libraries to control the rendering pipeline.
+     */
+    private static class BridgePaintManager extends PaintManager {
+        private final com.jetbrains.desktop.PaintProvider paintProvider;
+
+        BridgePaintManager(Object paintProvider) {
+            this.paintProvider = (com.jetbrains.desktop.PaintProvider) paintProvider;
+        }
+
+        @Override
+        public boolean paint(JComponent paintingComponent,
+                           JComponent bufferComponent, Graphics g,
+                           int x, int y, int w, int h) {
+            boolean handled = paintProvider.paint(
+                paintingComponent, bufferComponent, g, x, y, w, h);
+            if (handled) {
+                return true;
+            }
+            // Fall back to default implementation
+            return super.paint(paintingComponent, bufferComponent, g, x, y, w, h);
+        }
+
+        @Override
+        public void beginPaint() {
+            paintProvider.beginPaint();
+            super.beginPaint();
+        }
+
+        @Override
+        public void endPaint() {
+            paintProvider.endPaint();
+            super.endPaint();
+        }
+
+        /**
+         * Disposes resources held by the paint provider.
+         */
+        @Override
+        protected void dispose() {
+            paintProvider.dispose();
         }
     }
 

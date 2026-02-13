@@ -115,6 +115,7 @@ public final class SwingAccessor {
     public interface RepaintManagerAccessor {
         void addRepaintListener(RepaintManager rm, SwingUtilities2.RepaintListener l);
         void removeRepaintListener(RepaintManager rm, SwingUtilities2.RepaintListener l);
+        void installExternalPaintManager(RepaintManager rm, Object paintProvider);
     }
 
     /**
